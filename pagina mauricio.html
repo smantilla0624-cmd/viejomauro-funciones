@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Graficadora de Funciones Avanzada</title>
+    
+    <script src="https://cdn.jsdelivr.net/npm/function-plot/dist/function-plot.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjs/11.5.0/math.js"></script>
+    
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/simple-keyboard@latest/build/css/index.css">
+    
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: #f4f4f9;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .container {
+            width: 100%;
+            max-width: 800px;
+            background: #fff;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            text-align: center;
+            color: #333;
+        }
+        .input-container {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        #expression {
+            flex-grow: 1;
+            padding: 10px;
+            font-size: 16px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+        }
+        button {
+            padding: 10px 20px;
+            font-size: 16px;
+            cursor: pointer;
+            background-color: #007bff;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            transition: background-color 0.3s;
+        }
+        button:hover {
+            background-color: #0056b3;
+        }
+        #plot {
+            width: 100%;
+            height: 450px;
+        }
+        .simple-keyboard {
+            max-width: 800px;
+            margin-top: 20px;
+        }
+        footer {
+            margin-top: 30px;
+            font-style: italic;
+            color: #555;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>Graficadora de Funciones</h1>
+        <p>Usa el teclado para escribir una o más funciones separadas por punto y coma (;). Ej: <strong>x^3; 2*x</strong></p>
+        
+        <div class="input-container">
+            <input type="text" id="expression" class="use-keyboard-input" placeholder="f(x) =">
+            <button onclick="plotFunctions()">Graficar</button>
+        </div>
+
+        <div id="plot"></div>
+
+        <!-- Tabla de valores -->
+        <h2>Tabla de valores</h2>
+        <table id="tabla-valores" border="1" style="width:100%; text-align:center;">
+            <thead>
+                <tr>
+                    <th>x</th>
+                    <th>f(x)</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                <!-- Se llena por JS -->
+            </tbody>
+        </table>
+        <div id="ejercicio-muestra" style="margin-top:10px; font-weight:bold; color:#007bff;"></div>
+
+        
+    </div>
+
+    <div class="simple-keyboard"></div>
+
+    <footer>
+        <p>SANTIAGO MANTILLA ARANGO-
+            JUAN CARLOS CARDENAS
+        </p>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/simple-keyboard@latest/build/index.js"></script>
+
+    <script>
+        // Configuración del Teclado Virtual
+        const Keyboard = window.SimpleKeyboard.default;
+        const keyboard = new Keyboard({
+            onChange: input => onChange(input),
+            onKeyPress: button => onKeyPress(button),
+            layout: {
+                'default': [
+                    '1 2 3 + -',
+                    '4 5 6 * /',
+                    '7 8 9 ^ .',
+                    'x y ( ) 0',
+                    'sqrt log abs PI E',
+                    '{space} {bksp}'
+                ]
+            },
+            display: {
+                '{bksp}': 'Borrar',
+                '{space}': 'Espacio'
+            }
+        });
+
+        const input = document.querySelector(".use-keyboard-input");
+        
+        input.addEventListener("focus", () => {
+            keyboard.setInput(input.value);
+        });
+
+        function onChange(input) {
+            document.querySelector(".use-keyboard-input").value = input;
+        }
+        
+        function onKeyPress(button) {
+            if (button === "{shift}" || button === "{lock}") handleShift();
+        }
+
+        // Función para Graficar
+        // ...código existente...
+
+function plotFunctions() {
+    const expressionString = document.getElementById('expression').value;
+    if (!expressionString) {
+        alert("Por favor, ingresa al menos una función.");
+        return;
+    }
+
+    const expressions = expressionString.split(';').map(e => e.trim()).filter(e => e);
+    const data = [];
+    let expr = expressions[0]; // Solo la primera función para la tabla
+
+    for (const e of expressions) {
+        try {
+            math.parse(e).compile().evaluate({x: 2}); 
+            data.push({ fn: e });
+        } catch (err) {
+            alert(`Error en la función "${e}":\n${err.message}`);
+            return;
+        }
+    }
+
+    if (data.length > 0) {
+        try {
+            functionPlot({
+                target: '#plot',
+                grid: true,
+                data: data
+            });
+        } catch (err) {
+             alert("Ocurrió un error al intentar graficar. Revisa las funciones.");
+             console.error(err);
+        }
+    }
+
+    // Generar tabla de valores para la primera función
+    const tbody = document.querySelector("#tabla-valores tbody");
+    tbody.innerHTML = "";
+    let ejercicioDiv = document.getElementById("ejercicio-muestra");
+    ejercicioDiv.innerHTML = "";
+    try {
+        const node = math.parse(expr);
+        const code = node.compile();
+        for (let x = -5; x <= 5; x += 1) {
+            let y;
+            try {
+                y = code.evaluate({x});
+            } catch {
+                y = "Error";
+            }
+            const tr = document.createElement("tr");
+            tr.innerHTML = `<td>${x}</td><td>${y}</td>`;
+            tr.onmouseover = () => {
+                ejercicioDiv.innerHTML = `Ejercicio: f(${x}) = ${expr.replace(/x/g, `(${x})`)} = ${y}`;
+            };
+            tr.onmouseout = () => {
+                ejercicioDiv.innerHTML = "";
+            };
+            tbody.appendChild(tr);
+        }
+    } catch {
+        tbody.innerHTML = "<tr><td colspan='2'>No se puede mostrar la tabla para esta función.</td></tr>";
+    }
+}
+
+// ...código existente...
+
+        // Grafica una función de ejemplo al cargar la página
+        window.onload = () => {
+             document.getElementById('expression').value = 'x^2';
+             plotFunctions();
+        };
+
+    </script>
+
+</body>
+</html>
